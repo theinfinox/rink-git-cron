@@ -33,6 +33,7 @@ app.use(helmet({
 const allowedOrigins = [
     'http://localhost:3000',
     'https://rink-ui.vercel.app',
+    'https://rink-inst.vercel.app',
     'https://instruments.startupmission.in'
 ];
 

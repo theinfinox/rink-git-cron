@@ -1,198 +1,217 @@
-# RINK Data Entry, Maintenance & Proofreading Manual (SOP)
-**Document Version:** 1.0 (Production)  
-**Target Roles:** Non-Technical Data Entry Staff, Proofreaders, Content Auditors, and Operations Team  
-**Scope:** RINK Instruments Portal & RINK Services Portal
+# RINK Portal — Non-Tech Data Entry & Proofreading SOP
+**For:** Junior Data Entry Staff, Interns, Proofreaders & Content Coordinators  
+**Portals Covered:** RINK Instruments Portal & RINK Services Portal  
 
 ---
 
-## 1. Executive Overview & System Architecture
+## 1. Quick Bookmarks (Open Directly From Here)
 
-The RINK web portal dynamically synchronizes with master Google Spreadsheets via an automated background ingestion pipeline (`rink-git-cron`). 
+Keep these links bookmarked—you never need to touch code:
 
-To maintain clean data without technical failures, understand that the two portals use two distinct data models:
-
-```mermaid
-flowchart TD
-    subgraph Services_Model["Services Portal (Flat Document Model)"]
-        S1["Single Row in 'main_services'"] --> S2["Contains: Startup Name + Service Name + Logo + Image + Contact"]
-        S2 --> S3["Direct 1-Row Publishing"]
-    end
-
-    subgraph Instruments_Model["Instruments Portal (Relational Model)"]
-        I1["Row in 'Main Data' (Machine Details)"] --> I3["Joined by institution_id / institution_name"]
-        I2["Row in 'Instituitiion list' (Emblem, GPS, MoU)"] --> I3
-        I3 --> I4["Composite Instrument Page"]
-    end
-```
-
-- **Services Portal (`main_services`):** **Self-Contained.** All startup and service data lives in a single row.
-- **Instruments Portal (`Main Data` + `Instituitiion list`):** **Relational.** Machine specifications live in `Main Data`, but the institution's official logo, address, GPS coordinates, and MoU status live in `Instituitiion list`.
-
----
-
-## 2. The 4 Golden Rules for Data Entry & Proofreaders
-
-Before touching any spreadsheet, memorize these four mandatory rules:
-
-> [!IMPORTANT]
-> ### Rule 1: Google Drive Sharing Permission
-> Any link pasted into an image or logo column **MUST** have its sharing settings set to:  
-> **"Anyone with the link can view"**  
-> *(If left as "Restricted", the automated pipeline cannot download the image, and the portal will fall back to vector illustrations.)*
-
-> [!WARNING]
-> ### Rule 2: Single Direct Files Only (No Folders, No PDFs)
-> Image columns only accept direct image files (`.png`, `.jpg`, `.jpeg`, `.webp`).  
-> **NEVER paste:**
-> - Google Drive **folder links** (e.g. `drive.google.com/drive/folders/...`)
-> - PDF brochures or specification documents
-> - General website homepages (e.g. `https://mycompany.com`)
-
-> [!TIP]
-> ### Rule 3: Exact Startup & Institution Name Consistency
-> The portal automatically groups services and instruments by name slug:
-> - `"Acme Biotech Pvt Ltd"` and `"Acme Biotech"` will be treated as **two separate companies**!
-> - Always use exact, standardized spelling across all rows.
-
-> [!CAUTION]
-> ### Rule 4: The Services "Approved" Gatekeeper
-> In the Services sheet (`main_services`), column `approved` **MUST be set to `Yes`**.  
-> If left blank, lowercase `yes`, or set to `No`, the automated pipeline skips the row entirely.
-
----
-
-## 3. Services Portal Guide (`main_services` Tab)
-
-### A. Column Mapping & Field Standards
-
-| Column Header in Sheet | Internal Field | Required? | Accepted Values & Formatting Rules | Example |
-|---|---|:---:|---|---|
-| `approved` | `approved` | **YES** | Exactly `Yes` or `No`. Only `Yes` is published. | `Yes` |
-| `startup_name` *(or col 3)* | `startupName` | **YES** | Clean, official registered startup name. Keep spelling identical across rows. | `BioQuatix Innovations` |
-| `ksum_uid` | `ksumUid` | Optional | KSUM Unique ID assigned to the startup. | `KSUM-6782` |
-| `service_name` *(or col 12)* | `serviceName` | **YES** | Name of the service offering. Capitalize words cleanly. | `High-Throughput Gene Sequencing` |
-| `description` *(or col 13)* | `description` | **YES** | Clear paragraph explaining what the service provides, turnaround time, deliverables. | `Complete sample-to-report RNA extraction and sequencing...` |
-| `category` *(or col 10)* | `category` | **YES** | High-level category (e.g. Testing, Prototyping, Synthesis, Analytics). | `Genomics & Biotechnology` |
-| `sector` | `sector` | Optional | Industry vertical. Used for visual theme and fallback art. | `Healthcare / Life Sciences` |
-| `upload_the_startup_logo_png_format` | `logo` | **Recommended** | Direct Google Drive or web link to square/transparent company logo. | `https://drive.google.com/file/d/1A2B.../view` |
-| `image_link` *(or service_image)* | `thumbnail` | Optional | Direct link to photograph of the instrument or lab used for this service. | `https://drive.google.com/file/d/1C3D.../view` |
-| `column_14` *(or equipment_used)* | `equipmentUsed` | Optional | Comma-separated list of machines used. | `Illumina NovaSeq 6000, PCR Thermocycler` |
-| `column_15` *(or certifications)* | `certifications` | Optional | Accreditations or standards held. | `NABL Accredited, ISO 9001:2015` |
-| `column_16` *(or infrastructure)* | `infrastructure` | Optional | Clean room rating, computing infrastructure, or facility type. | `Class 10,000 Clean Room` |
-| `district` | `district` | **YES** | One of Kerala's 14 canonical districts. | `Ernakulam` |
-| `address` | `address` | Optional | Physical office or lab address. | `Kinfra Hi-Tech Park, Kalamassery` |
-| `enquiry_e_mail_address` | `email` | **YES** | Valid enquiry email address. | `contact@bioquatix.com` |
-| `enquiry_phone_number` | `phone` | Optional | Phone number with country code. | `+91 9876543210` |
-| `booking_link_or_official_website` | `bookingUrl` | Optional | Direct link to book or company website. | `https://bioquatix.com/booking` |
-
----
-
-## 4. Instruments Portal Guide (`Main Data` & `Instituitiion list`)
-
-### A. `Main Data` Tab (Equipment Specifications)
-
-| Column Header in Sheet | Internal Field | Required? | Formatting Rules & Proofreader Checks | Example |
-|---|---|:---:|---|---|
-| `id` | `id` | **YES** | Unique alphanumeric identifier. Never leave blank. | `1042` or `CUSAT-018` |
-| `instruments` | `instruments` | **YES** | Full official title of the instrument. | `Field Emission Scanning Electron Microscope` |
-| `acronym` | `acronym` | **Recommended** | Short uppercase acronym. Avoid punctuation. | `FESEM` |
-| `institution_name` | `institution_name` | **YES** | Exact name of the institution hosting the equipment. | `Cochin University of Science and Technology` |
-| `institution_id` | `institution_id` | **YES** | Foreign key matching `Instituitiion list`. | `cusat` |
-| `name_of_facility` | `name_of_facility` | Optional | Specific center or laboratory within the university. | `STIC (Sophisticated Test & Instrumentation Centre)` |
-| `standardized_district` | `district` | **YES** | Canonical Kerala district name. | `Ernakulam` |
-| `tag` | `tag` | **Recommended** | Comma-separated tags. Keep individual tags under 35 chars for chips. | `Electron Microscopy, Nanotechnology, Surface Analysis` |
-| `image_link` | `image_link` | **Recommended** | Photo of the actual instrument in the lab (Drive public link). | `https://drive.google.com/file/d/1X9Y.../view` |
-| `specifications` | `specifications` | Optional | Detailed technical parameters (voltage, resolution, detectors). | `Resolution: 0.8 nm at 15 kV; Magnification: 25x to 1,000,000x` |
-| `website_booking_link` | `bookingUrl` | Optional | URL to institution's internal booking portal or form. | `https://stic.cusat.ac.in/booking` |
-| `enquiry_mail` | `email` | Optional | Contact email for slot reservations. | `stic@cusat.ac.in` |
-| `enquiry_contact_number` | `phone` | Optional | Contact number for the facility manager. | `0484 2577661` |
-
----
-
-### B. `Instituitiion list` Tab (The Relational Master Record)
-
-> [!IMPORTANT]
-> If a data entry operator enters a brand-new university, college, or startup in `Main Data`, **they MUST also add a row to `Instituitiion list`**. If this step is missed, the equipment will display fallback monogram letters instead of the official logo, and will lack map directions.
-
-| Column Header | Field | Importance | Purpose & Proofreader Rules | Example |
-|---|---|:---:|---|---|
-| `institution_id` | `institution_id` | **CRITICAL** | Unique lowercase slug. Must match `Main Data`. | `iit-palakkad` |
-| `institution_name` | `name` | **CRITICAL** | Official registered university/institution title. | `Indian Institute of Technology Palakkad` |
-| `slug` | `slug` | **CRITICAL** | URL slug. Lowercase with hyphens. | `indian-institute-of-technology-palakkad` |
-| `logo_link` | `logo_link` | **HIGH** | Public Google Drive link to official high-res logo. | `https://drive.google.com/file/d/1L5M.../view` |
-| `district` | `district` | **HIGH** | Canonical district. | `Palakkad` |
-| `latitude` | `latitude` | **HIGH** | Decimal latitude for Google Maps directions. | `10.8240` |
-| `longitude` | `longitude` | **HIGH** | Decimal longitude for Google Maps directions. | `76.7937` |
-| `has_verified_mou` | `hasVerifiedMou` | Medium | Enter `TRUE` only if an official MoU is active with RINK. | `TRUE` |
-| `website` | `website` | Medium | Institutional homepage URL. | `https://iitpkd.ac.in` |
-
----
-
-## 5. Canonical District Reference (Kerala)
-
-To prevent fragmented filters, always pick from these exact 14 spellings:
-
-| Zone | Canonical District Names | Aliases to Avoid |
+| Resource | Direct Link | When You Use It |
 |---|---|---|
-| **South Zone** | `Thiruvananthapuram`, `Kollam`, `Pathanamthitta` | *Avoid:* `Trivandrum`, `TVM`, `Quilon` |
-| **Central Zone** | `Alappuzha`, `Kottayam`, `Idukki`, `Ernakulam`, `Thrissur` | *Avoid:* `Alleppey`, `Cochin`, `Kochi`, `Trichur` |
-| **North-Central Zone** | `Palakkad`, `Malappuram` | *Avoid:* `Palghat` |
-| **North Zone** | `Kozhikode`, `Wayanad`, `Kannur`, `Kasaragod` | *Avoid:* `Calicut`, `Cannanore`, `Kasargod` |
-
-*(Note: The system contains automated normalization aliases, but using canonical spellings guarantees 100% consistency).*
-
----
-
-## 6. Proofreader & Auditor Quick Checklist
-
-Before marking a batch of rows as ready for automated sync, run this 60-second audit:
-
-```
-[ ] 1. GOOGLE DRIVE LINKS: Open each link in an Incognito / Private browser window.
-       Did it load without asking you to log in? If it asks for login, it is RESTRICTED.
-[ ] 2. APPROVAL STATUS: In 'main_services', is the 'approved' column set to 'Yes'?
-[ ] 3. ACRONYMS: Are instrument acronyms capitalized without punctuation? (e.g. 'FTIR', not 'F.t.i.r.')?
-[ ] 4. INSTITUTION MATCHING: Does every unique institution in 'Main Data' have an entry in 'Instituitiion list'?
-[ ] 5. TAGS FORMAT: Are multiple tags separated by commas, with each tag under 35 characters?
-[ ] 6. NO PLACEHOLDERS: Check that 'N/A', 'None', 'nil', or 'not specified' are left as blank cells.
-```
+| **Live Website (Instruments)** | https://instruments.startupmission.in *(Staging: https://rink-inst.vercel.app)* | Check how published instruments look |
+| **Live Website (Services)** | https://instruments.startupmission.in/services *(Staging: https://rink-inst.vercel.app/services)* | Check how published startup services look |
+| **Master Sheet → `Main Data`** | https://docs.google.com/spreadsheets/d/1DMW9DfaLEMvNoL29Yvj7HR4e1SIGpn_QXvEhPdI4U8k/edit#gid=5695880 | Proofread/edit existing instruments |
+| **Master Sheet → `Instituitiion list`** | https://docs.google.com/spreadsheets/d/1DMW9DfaLEMvNoL29Yvj7HR4e1SIGpn_QXvEhPdI4U8k/edit#gid=1583764603 | Add new research institutes, logos, GPS & type |
+| **Master Sheet → `Subsidized`** | https://docs.google.com/spreadsheets/d/1DMW9DfaLEMvNoL29Yvj7HR4e1SIGpn_QXvEhPdI4U8k/edit#gid=641457189 | Update KSUM MoU concession rates & rate PDFs |
+| **Instruments Intake Sheet (`Sheet1`)** | https://docs.google.com/spreadsheets/d/1yECxIL-BGmUiIIfLFeZWVT1Ot_qxaeE4clITiIugHE8/edit#gid=0 | Review/add new form-submitted instruments |
+| **Services Sheet (`main_services`)** | https://docs.google.com/spreadsheets/d/1E9Pk8ZvWxlVju4H-rJ9KtbrbWKwuSZnreDhuezXbnoE/edit#gid=0 | Add, approve (`Approved`), or edit startup services |
+| **Subsidized Rates Drive Folder** | https://drive.google.com/drive/folders/1YwKnovndm_3RioRpqURcs7lVgAEh9VOK | Upload or check subsidized fee-rate PDFs |
+| **Public Intake Forms (Ask Lead to Paste)** | `[PASTE INSTRUMENT FORM LINK HERE]` / `[PASTE SERVICES FORM LINK HERE]` | Share with labs & startups for self-submission |
+| **Raw Image Upload Drive Folder (Ask Lead)** | `[PASTE UPLOAD DRIVE FOLDER LINK HERE]` | Verify "Anyone with the link" permissions |
+| **Publish / Force Sync Button** | https://github.com/theinfinox/rink-git-cron/actions/workflows/cron-sync.yml | Click **Run workflow** for immediate sync |
+| **Backend Live Status / JSON Index** | https://rink-git-cron.vercel.app/ | View synced row counts & endpoints |
 
 ---
 
-## 7. How Data Reaches Production (The Cron Pipeline)
+## 2. How Everything Works (Visual Map)
 
-1. **Staff edits Google Sheets:** All changes are made directly in the Google Spreadsheets.
-2. **Automated Sync (`rink-git-cron`):** Runs periodically, fetches updated rows, downloads newly added public images, optimizes them to WebP, and commits `instrument.json` and `services.json`.
-3. **Frontend Rebuild (`rink-instruments`):** Next.js dynamically updates the live portal with fresh data, verified logos, and responsive image galleries.
-
-
----
-
-### 8. How the System Currently Works (The 3-Layer Lifecycle)
+You only ever edit **Google Sheets**. An automated robot wakes up every day at **5:30 AM IST** (or whenever you click **Run workflow**), downloads your approved rows + public images, and updates the website safely:
 
 ```mermaid
 flowchart LR
-    A["Google Sheets / Forms\n(Legacy DB + Intake Form)"] -->|CSV Fetch| B["Backend Sync\n(sync.js)"]
-    B -->|Generates JSON + Assets Path| C["Image Downloader\n(downloadImages.js)"]
-    C -->|Sharp WebP Resize| D["CDN Assets\n(rink-git-cron.vercel.app)"]
-    B -->|public/*.json| D
-    D -->|fetchDataset| E["Frontend Mappers\n(mapper.ts / serviceMapper.ts)"]
-    E -->|getImageUrl| F["Next.js UI Pages\n(/instruments, /services)"]
+    Edit["1. You Edit Google Sheets\n(Add / Proofread / Approve)"] --> Sync["2. Automated Sync Robot\n(5:30 AM IST Daily or Manual Run)"]
+    Sync --> Safety["3. Automatic Safety Check\n(Blocks Drafts & Broken Links)"]
+    Safety --> Live["4. Live on RINK Website\n(Refreshes Automatically)"]
 ```
 
-1. **Ingestion & Tab Extension (`sync.js` in `rink-git-cron`):**
-   - The engine reads [`config/sheets.yaml`](file:///c:/Users/1sree/Documents/rink-git-cron/config/sheets.yaml).
-   - For any tab, it can combine a primary Google Sheet with secondary intake sheets using **`mergeSources`** (as is currently done for `instrument` by combining the master sheet with the live intake Google Form).
-2. **Image Link Interception (`sync.js` lines 270–293):**
-   - The engine checks each row's cells.
-   - If `imageColumns` is **explicitly declared**, it only processes those columns.
-   - If `imageColumns` is **omitted**, it uses a **fuzzy heuristic**: any column whose name contains `image`, `logo`, `photo`, `pic`, or `thumbnail` with a Google Drive URL or image extension is rewritten into `/assets/{sheet_name}/{id}_{column}.webp`.
-3. **Asset Optimization & CDN Deployment (`downloadImages.js`):**
-   - It iterates over every key starting with `original_` in the generated JSON.
-   - It fetches the URL with `axios` and pipes it into `sharp` to produce 800px `.webp` files.
-4. **Frontend Consumption (`rink-instruments`):**
-   - The frontend fetches the compiled JSON endpoints from the CDN.
-   - In `instrument`, [`mapper.ts`](file:///c:/Users/1sree/Documents/rink-instruments/src/domain/instrument/mapper.ts) calls `getImageUrl(instrument.image_link)` to prefix the CDN domain.
-   - In `services`, [`serviceMapper.ts`](file:///c:/Users/1sree/Documents/rink-instruments/src/lib/serviceMapper.ts) now also calls `getImageUrl()`.
+---
+
+## 3. Decision Guide: Which Sheet Tab Do I Open?
+
+Follow the arrows before adding or editing any row:
+
+```mermaid
+flowchart TD
+    Start["What do you need to update?"] --> Q1{"Startup Service\nor Research Instrument?"}
+
+    Q1 -- "Startup Service" --> Svc["Open Services Sheet\nTab: main_services"]
+    Q1 -- "Research Instrument" --> Q2{"New submission or\nmaster catalog edit?"}
+
+    Q2 -- "New Lab / Startup Submission\n(Easiest)" --> Intake["Open Intake Sheet\nTab: Sheet1 (Auto ID & Auto Map)"]
+    Q2 -- "Proofread Existing Catalog" --> Main["Open Master Sheet\nTab: Main Data"]
+
+    Main --> Q3{"Is the Host Institute\nalready in Instituitiion list?"}
+    Q3 -- "Yes (Exact Same Name)" --> Done["Done! Edit Main Data Only"]
+    Q3 -- "No (Brand New Institute)" --> Inst["Add 1 Row in Instituitiion list\n(Logo, District, GPS) +\nSubsidized Tab (if MoU)"]
+```
+
+> [!IMPORTANT]
+> **Two Completely Different Designs—Keep This in Mind:**
+> - **Services (`main_services`) is 1 single flat table:** Startup name, service details, logo, photo, and contact all go in the **same row**.
+> - **Instruments (`Main Data`) connects to `Instituitiion list`:** Machine details go in `Main Data`, while the college/institute's **official logo, GPS pin, and MoU status** come from `Instituitiion list`.
 
 ---
+
+## 4. The 6 Golden Rules (Read Once Before Entering Data)
+
+1. **Always Set Drive Images to "Anyone with the link can view"**  
+   Right-click image in Google Drive → **Share** → **General access** → **Anyone with the link (Viewer)**.  
+   *Test in an Incognito browser window: if it asks you to sign in, the portal cannot show the image.*
+
+2. **Images Must Be Direct Image Files Only**  
+   Paste single `.png`, `.jpg`, `.jpeg`, or `.webp` Google Drive file links (`drive.google.com/file/d/.../view`).  
+   **NEVER paste** Google Drive folder links, PDF files, or company website links inside image/logo columns.  
+   *(PDFs only go in `Subsidized` → `fee_rate_url`.)*
+
+3. **Services Publish Gatekeeper: Use `Approved`, `Pending`, or `No`**  
+   In `main_services`, **ONLY rows marked `Approved`** (or `Yes`) go live on the website.  
+   If an entry still needs proofreading, set `approved` to **`Pending`** or **`No`**—it stays safely hidden until you change it to `Approved`.
+
+4. **Repeat Startup Info on EVERY Services Row (No Blank Startup Cells!)**  
+   If one startup offers 4 services across 4 rows, copy-paste `startup_name`, `district`, `address`, email, phone, logo link, and `approved` on **all 4 rows**.  
+   *Why?* If startup cells are left blank on rows 2–4 and someone later sorts the sheet A→Z, those services will attach to the wrong company!
+
+5. **Keep Startup & Institution Names 100% Identical**  
+   `"Acme Bio Pvt Ltd"` and `"Acme Bio"` create **two duplicate cards** on the website. Copy-paste the exact existing name every time.
+
+6. **Never Delete Column Headers or Switch Sheet Sharing to "Restricted"**  
+   Never rename Row 1 headers or set a spreadsheet to Private/Restricted. *(The pipeline detects HTML login screens and stops safely without wiping the website, but updates will pause until sharing is restored.)*
+
+---
+
+## 5. How Your Links & Images Behave (Safety Flow)
+
+Don't worry about crashing the website if a startup gives you a broken URL:
+
+```mermaid
+flowchart TD
+    Img["Image / Booking Link in Sheet"] --> CheckImg{"Is Drive Image Public\n& Valid Image File?"}
+    CheckImg -- "Yes" --> Fast["Converted to Fast WebP Image\n(Shown on Portal)"]
+    CheckImg -- "No / Restricted / PDF / 404" --> SafeFallback["Safely Ignored (No Error!)\nShows Clean Sector Artwork / Initials"]
+
+    Book["Instrument Booking Link"] --> Cascade{"Has Booking URL?"}
+    Cascade -- "Yes" --> Btn1["Shows 'Booking link'"]
+    Cascade -- "No" --> Step2{"Has Website?"}
+    Step2 -- "Yes" --> Btn2["Shows 'Visit Website'"]
+    Step2 -- "No" --> Step3{"Has Email or Phone?"}
+    Step3 -- "Yes" --> Btn3["Shows 'Contact Institution'\nor 'Call Facility'"]
+    Step3 -- "No" --> Hide["Hides Button Cleanly"]
+```
+
+---
+
+## 6. Column Reference Cheat Sheets
+
+### A. Services Sheet (`main_services`)
+
+| Sheet Column | Need? | What to Enter | Watch Out For |
+|---|:---:|---|---|
+| `approved` | **YES** | `Approved` (publish) / `Pending` or `No` (hide) | **Only `Approved` (or `Yes`) goes live** |
+| `Startup Name` | **YES** | Official startup name (repeat on every row) | Keep spelling identical across all rows |
+| `KSUM UID` | Optional | Startup's KSUM unique ID (`KSUM-XXXX`) | Hidden/internal or badge display |
+| `District` | **YES** | Pick from the 14 Kerala Districts (Section 7) | Avoid short forms like `TVM`, `Cochin` |
+| `Booking link or official website` | Optional | Full link (`https://...`) | Leave blank if none (no `N/A`) |
+| `Enquiry e-mail address` | **YES** | Valid contact email | One clean email address |
+| `Enquiry phone number` | Optional | Valid phone / mobile number | Numbers only or `+91 ...` |
+| `Upload the startup logo (PNG format)` | **High** | Public Drive link to **startup logo** | Must be *"Anyone with the link"* |
+| `image_link` *(if added later)* | Optional | Photo of machine/lab | Needs `imageColumns` update by tech lead |
+| `Sector/ Domain` | **YES** | Industry vertical (e.g. `Biotechnology & Life Sciences`) | Controls illustration theme |
+| `Services Details` | **YES** | Service category (e.g. `Molecular Diagnostics`) | Put category name here |
+| `column_12` *(Service Name)* | **YES** | Clear name of the service offered | Do not type `"Service Name"` here |
+| `column_13` *(Service Description)* | **YES** | Plain description of what they test/deliver | Leave clean, avoid gibberish |
+| `column_14` *(Equipment Used)* | Optional | Comma-separated instruments (`qPCR, ELISA`) | Separated cleanly by commas |
+| `column_15` *(Certifications)* | Optional | e.g. `ISO 13485`, `NABL`, `GLP` | Leave blank if none (not `"Nil"`) |
+| `column_16` *(Infrastructure)* | Optional | e.g. `In-house Laboratory`, `Clean Room` | Short label |
+| `Address` | Optional | Physical startup / lab address | Repeat on every row |
+
+---
+
+### B. Instruments Master Sheet (`Main Data`, `Instituitiion list`, `Subsidized`)
+
+#### Tab 1: `Main Data` (Equipment Catalog)
+| Column | Need? | What to Enter | Notes |
+|---|:---:|---|---|
+| `id` | **YES** | Follow sequence (`inst_100869`...) | If left blank, system auto-assigns `inst_102000+` |
+| `instruments` | **YES** | Clean official instrument name | e.g. `Scanning Electron Microscope` |
+| `acronym` | Helpful | Short uppercase code (`SEM`, `XRD`, `HPLC`) | Leave blank if none (avoid dots `S.E.M.`) |
+| `image_link` | **High** | Public Drive link to machine photo | Anyone with link = Viewer |
+| `standardized_district` | **YES** | Exact 14 Kerala district name | Used directly by District filter menu |
+| `name_of_facility` | Optional | Lab/centre name (`STIC`, `CIF`, etc.) | Shown as subtitle/detail |
+| `institution_name` | **YES** | Full official university/institute name | Must match `Instituitiion list` |
+| `institution_id` | **YES** | Matching ID (`INSTITUTE-100001` etc.) | Links logo, GPS coordinates & MoU |
+| `website_booking_link` | **High** | Direct booking form/portal URL | Falls back automatically to site/email/phone |
+| `website_booking_link_fallback` | Optional | Backup facility webpage URL | Used if primary booking link is empty |
+| `enquiry_mail` / `enquiry_contact_number` | Helpful | Facility contact email & phone | Used when booking URL is missing |
+| `tag` | *(Locked)* | **Intentionally excluded from website** | Keep untouched; do not expect tags on UI |
+
+#### Tab 2: `Instituitiion list` (Logos, Maps & Institution Types)
+| Column | Need? | What to Enter |
+|---|:---:|---|
+| `institution_id` | **YES** | Matches `Main Data` (`INSTITUTE-100XXX`) |
+| `institution_name` | **YES** | Official institution display name |
+| `logo_link` | **High** | Public Google Drive link to official emblem |
+| `reason_classification` | **YES** | Institution category (e.g. `Kerala State Public University`) — comma-separated if multiple |
+| `correct_provider_key` | **YES** | Short snake_case key matching classification (`state_univ`, `ini_iit`) |
+| `latitude` / `longitude` | Helpful | Decimal coordinates (`10.0436`, `76.3248`) for Google Maps pin |
+
+#### Tab 3: `Subsidized` (KSUM MoU Concessions)
+| Column | Need? | What to Enter |
+|---|:---:|---|
+| `institution_id` | **YES** | Exact `INSTITUTE-100XXX` matching `Instituitiion list` |
+| `ksum_mou_status` & `verification_status` | **YES** | `Yes` + `Verified` to show green **KSUM MoU Partner** badge & concession card |
+| `discount_or_rate` / `eligibility` / `application_method` | **YES** | Clear discount summary, eligibility (`KSUM UID`), and how startups claim it |
+| `source_url` / `fee_rate_url` | Optional | Official circular webpage or public Google Drive PDF fee chart |
+
+---
+
+### C. Instruments Intake Sheet (`1yECxIL...` → `Sheet1`)
+Every approved row here automatically merges into **Main Data** with ID `inst_form_200001+`:
+- Mapped columns: `instrumentation_details` → `instruments`, `institution_or_startup_name` → `institution_name`, `are_you_an_institution_startup` → `institution_type`, `district`, `address`, `enquiry_contact_number`, `enquiry_mail`, `website_booking_link`, `upload_logo_png_format` → `logo_link`, `column_12` → `tag`, `column_13` → `image_link`, `column_14` → `specifications`, `name_of_facility`.
+- Just verify the submitted **Drive links (`column_13` image & `upload_logo_png_format` logo)** are public and clean up typos in the equipment/startup name.
+
+---
+
+## 7. Official 14 Kerala District Spellings (Use Exact Spelling)
+
+| Zone | Exact Spellings to Use | Avoid These Variations |
+|---|---|---|
+| **South** | `Thiruvananthapuram`, `Kollam`, `Pathanamthitta` | `Trivandrum`, `TVM`, `Quilon` |
+| **Central** | `Alappuzha`, `Kottayam`, `Idukki`, `Ernakulam`, `Thrissur` | `Alleppey`, `Cochin`, `Kochi`, `Trichur` |
+| **North-Central** | `Palakkad`, `Malappuram` | `Palghat` |
+| **North** | `Kozhikode`, `Wayanad`, `Kannur`, `Kasaragod` | `Calicut`, `Cannanore`, `Kasargod` |
+
+*(Setup Tip for Leads: In Google Sheets, select the column → **Data → Data validation → Dropdown** and lock `approved` to `Approved, Pending, No` and districts to the 14 names above so juniors cannot mistype them.)*
+
+---
+
+## 8. 30-Second Proofreader Checklist & Troubleshooting
+
+```text
+BEFORE FINISHING YOUR BATCH:
+[ ] 1. Test Drive links in an Incognito tab -> image loads without Google sign-in.
+[ ] 2. Services sheet: 'approved' column says 'Approved' on every ready row.
+[ ] 3. Services sheet: Startup Name, District, Email, and Logo are filled on EVERY row (no blank child rows).
+[ ] 4. New institute added to Main Data? -> Added matching row in 'Instituitiion list'.
+[ ] 5. Empty fields are actually blank (delete words like "NA", "None", "Nil", "-").
+[ ] 6. Wait for 5:30 AM IST sync, OR click GitHub Actions -> 'Run workflow'.
+```
+
+### Quick Troubleshooting
+- **"My new Service row didn't show up!"**  
+  Check `approved` column: is it spelled exactly **`Approved`** (or **`Yes`**)? Blank, `Pending`, `Hold`, and `No` stay hidden.
+- **"An instrument or startup shows initials/illustration instead of the photo/logo."**  
+  The Google Drive file link is either **Restricted**, **404 deleted**, or points to a **Drive folder / PDF** instead of an image file. Fix the sharing permission to *"Anyone with the link"*, then click **Run workflow** in GitHub Actions.
+- **"I edited the sheet 10 minutes ago—why isn't the website updated yet?"**  
+  Sheets sync automatically once daily at **5:30 AM IST**. To update right away, click **Run workflow** on [GitHub Actions](https://github.com/theinfinox/rink-git-cron/actions/workflows/cron-sync.yml), wait ~1 minute for the green checkmark, then refresh the website after ~60 seconds.

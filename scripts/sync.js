@@ -47,6 +47,45 @@ const isImageExtension = (url) => {
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
+ * Fetches a Google Sheet CSV export and rejects HTML login/error pages returned with HTTP 200.
+ */
+async function fetchSheetCsv(url, label, errorCode = 'ERR_FETCH_FAILED', attempts = 2) {
+    let lastError;
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+        try {
+            const response = await fetch(url, { signal: AbortSignal.timeout(25000) });
+            if (!response.ok) {
+                const err = {
+                    code: errorCode,
+                    message: `HTTP Error ${response.status}: Failed to download CSV for ${label}.`,
+                    nonRetryable: response.status < 500
+                };
+                throw err;
+            }
+            const csvText = await response.text();
+            const contentType = (response.headers.get('content-type') || '').toLowerCase();
+            const trimmedCsv = csvText.trimStart();
+            if (contentType.includes('text/html') || /^<!doctype\s+html|^<html[\s>]/i.test(trimmedCsv)) {
+                throw {
+                    code: 'ERR_HTML_RESPONSE',
+                    message: `Google Sheets returned an HTML login/error page instead of CSV for ${label}. Verify sheet sharing is set to "Anyone with the link can view".`,
+                    nonRetryable: true
+                };
+            }
+            return csvText;
+        } catch (err) {
+            lastError = err;
+            if (err?.nonRetryable || attempt === attempts) {
+                throw err;
+            }
+            console.warn(`⚠️  Transient fetch error for ${label} (attempt ${attempt}/${attempts}), retrying...`);
+            await sleep(1500);
+        }
+    }
+    throw lastError;
+}
+
+/**
  * Processes raw CSV rows according to a tab or mergeSource configuration.
  * Handles header normalization, column mapping, exclusions, tag splitting, 
  * hierarchical rows, data validation, image rewriting, defaults, and auto-ID generation.
@@ -221,6 +260,33 @@ function processSourceRows({
             }
         }
 
+        // INCLUDE ROWS ALLOWLIST LOGIC (strictly keeps only matching rows when configured)
+        if (config.includeRowsWhere && Array.isArray(config.includeRowsWhere)) {
+            let shouldIncludeRow = true;
+            for (const filter of config.includeRowsWhere) {
+                const col = toSnakeCase(filter.column);
+                const mappedCol = columnMap[col] || col;
+                const val1 = rowObj[col] !== undefined ? rowObj[col].toString().trim().toLowerCase() : undefined;
+                const val2 = rowObj[mappedCol] !== undefined ? rowObj[mappedCol].toString().trim().toLowerCase() : undefined;
+
+                const allowedValues = Array.isArray(filter.in)
+                    ? filter.in.map(v => String(v).trim().toLowerCase())
+                    : (filter.equals !== undefined ? [String(filter.equals).trim().toLowerCase()] : []);
+
+                const matched = allowedValues.some(target =>
+                    (val1 !== undefined && val1 === target) || (val2 !== undefined && val2 === target)
+                );
+                if (!matched) {
+                    shouldIncludeRow = false;
+                    break;
+                }
+            }
+            if (!shouldIncludeRow) {
+                if (logEntry) logEntry.rows_dropped = (logEntry.rows_dropped || 0) + 1;
+                continue;
+            }
+        }
+
         // DATA VALIDATION RULES (REQUIRED COLUMNS)
         if (config.required && Array.isArray(config.required)) {
             let missingRequired = false;
@@ -378,11 +444,7 @@ async function runSync() {
                 const csvUrl = `https://docs.google.com/spreadsheets/d/${sheet.spreadsheetId}/export?format=csv&gid=${gid}`;
                 console.log(`📥 Fetching data for ${sheet.name} (Tab: ${tab.name}) from Google Sheets...`);
                 
-                const response = await fetch(csvUrl, { signal: AbortSignal.timeout(15000) });
-                if (!response.ok) {
-                    throw { code: 'ERR_FETCH_FAILED', message: `HTTP Error ${response.status}: Failed to download CSV for tab ${tab.name}.` };
-                }
-                const csvText = await response.text();
+                const csvText = await fetchSheetCsv(csvUrl, `tab ${tab.name}`, 'ERR_FETCH_FAILED');
 
                 // Fetch any merge sources associated with this tab
                 let allCsvData = csvText;
@@ -396,11 +458,7 @@ async function runSync() {
                         console.log(`  🔗 Fetching merge source for tab ${tab.name} (${mSource.name || mSpreadsheetId})...`);
                         
                         await sleep(500);
-                        const mResp = await fetch(mCsvUrl, { signal: AbortSignal.timeout(15000) });
-                        if (!mResp.ok) {
-                            throw { code: 'ERR_MERGE_FETCH_FAILED', message: `HTTP Error ${mResp.status}: Failed to download CSV for merge source ${mSource.name || mSpreadsheetId}.` };
-                        }
-                        const mCsvText = await mResp.text();
+                        const mCsvText = await fetchSheetCsv(mCsvUrl, `merge source ${mSource.name || mSpreadsheetId}`, 'ERR_MERGE_FETCH_FAILED');
                         mergeSourcesData.push({ config: mSource, csvText: mCsvText });
                         allCsvData += `\n---MERGE_SOURCE---\n` + mCsvText;
                     }

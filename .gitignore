@@ -136,3 +136,4 @@ dist
 .pnp.*
 
 data/*_sync_history.json
+.agents/workflows/Startup Service Listing Form_2026 - Sheet1.csv

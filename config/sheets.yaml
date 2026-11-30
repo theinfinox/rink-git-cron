@@ -17,6 +17,11 @@ sheets:
           - test
           - warnings
           - warnings_gemini
+        autoGenerateId:
+          enabled: true
+          field: id
+          prefix: inst
+          start: 102000
         mergeSources:
           - name: Intake Form Responses
             spreadsheetId: 1yECxIL-BGmUiIIfLFeZWVT1Ot_qxaeE4clITiIugHE8
@@ -128,6 +133,11 @@ sheets:
             equals: Service Name
           - column: approved
             equals: ''
+        includeRowsWhere:
+          - column: approved
+            in:
+              - Approved
+              - 'Yes'
         autoGenerateId:
           enabled: true
           field: id
