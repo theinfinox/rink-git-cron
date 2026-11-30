@@ -1,166 +1,160 @@
-# 🚀 RINK Sync Engine
+# RINK Sync Engine (`rink-git-cron`)
 
-A serverless data pipeline that intelligently syncs Google Sheets data into JSON endpoints while automatically intercepting, downloading, and optimizing images.
+The shared serverless ETL data pipeline, fail-safe static JSON API, and WebP asset CDN powering the **Research Innovation Network Kerala (RINK)** portals under **Kerala Startup Mission (KSUM)**.
 
-## Features
-- **Zero Code Configuration:** Manage your entire data pipeline from a simple, human-readable YAML file. No dealing with strict JSON syntax!
-- **Multi-Sheet & Multi-Tab Support:** Sync an infinite number of Google Sheets and merge multiple tabs into categorized JSON objects.
-- **Auto-Image Optimization:** Automatically detects Google Drive links and standard image URLs in *any* column. It downloads them, converts them to WebP (saving bandwidth), and serves them locally.
-- **Automated Deployments:** Built to run via GitHub Actions cron jobs to keep your frontend data constantly up to date.
+Live CDN Index: **[https://rink-git-cron.vercel.app/](https://rink-git-cron.vercel.app/)**
 
 ---
 
-## 🛠️ Configuration (`config/sheets.yaml`)
+## Table of Contents
 
-All configuration is handled in a clean, human-readable `config/sheets.yaml` file. You do not need any GitHub Secrets or environment variables to add new sheets.
-
-### Top-Level Properties
-- `frontendBaseUrl`: (Optional) The base URL of your frontend UI (e.g., `https://rink-ui.vercel.app`). Providing this allows the sync engine to automatically inject direct frontend links into the AI `llms.txt` search index!
-- `sheets`: The list of Google Sheets to sync.
-
-### Option A: Single Tab Sheet
-If you just want to pull the default tab from a sheet, define the `gid` directly under `sheets`:
-```yaml
-frontendBaseUrl: "https://rink-ui.vercel.app"
-sheets:
-  - name: Master Directory
-    spreadsheetId: YOUR_SPREADSHEET_ID_HERE
-    gid: 0
-```
-*Result:* This generates an array of rows at `/master_directory.json`, images at `/assets/master_directory/`, and injects AI URLs pointing to `https://rink-ui.vercel.app/master_directory/{row_id}`.
-
-### Option B: Multiple Tabs (Categorized)
-If you want to pull multiple tabs from the same sheet, use the `tabs` list:
-```yaml
-frontendBaseUrl: "https://rink-ui.vercel.app"
-sheets:
-  - name: Global Inventory
-    spreadsheetId: YOUR_SPREADSHEET_ID_HERE
-    tabs:
-      - name: Instruments
-        gid: 0
-      - name: Equipment
-        gid: 12345
-```
-*Result:* This generates a single JSON object at `/global_inventory.json` where each tab is a key containing its respective rows (e.g., `data.instruments` and `data.equipment`).
-
-### Options and Filters
-
-The engine supports a massive amount of configuration for privacy, data formatting, and routing. You can:
-- **Skip Columns**: Hide internal notes (`excludeColumns`).
-- **Skip Rows**: Hide draft records (`excludeRowsWhere`).
-- **Split Strings to Arrays**: Convert `"bio, chem"` to `["bio", "chem"]` for Orama search indexing (`splitColumns`).
-- **Explicit Image Targeting**: Restrict the auto-downloader to specific columns so it ignores normal website links (`imageColumns`).
-- **Dynamic Frontend Menus**: Provide a basic structure and let the engine auto-discover and generate a live filter menu (`filters.json`) from your live sheet data (`filterTaxonomy`).
-
-**👉 [Read the Complete Configuration Guide](SHEETS_CONFIG_GUIDE.md)** for a deep dive into every option, complete with copy-pasteable YAML examples!
-
-### Option D: Data Validation (Required Columns)
-
-You **do not** need to name your columns `image_link`. 
-
-The pipeline scans every single cell in your data sheets. If a cell contains a valid URL that is either:
-1. A **Google Drive link**
-2. A direct link ending in an image format (`.jpg`, `.png`, `.webp`, `.gif`, `.svg`, `.bmp`)
-
-It will automatically:
-- Download the image from the source.
-- Resize and optimize it to WebP.
-- Save it locally.
-- Replace the Google Drive/Image URL in your generated JSON with the fast local path (e.g., `/assets/global_inventory/123_profile_pic.webp`).
-
-**Frontend Impact:** The frontend requires 0 logic to handle images. If you name your column `cover_photo` in Google Sheets, the frontend simply reads `item.cover_photo` and it will automatically be the optimized local path!
+1. [Documentation Index](#1-documentation-index)
+2. [Architecture & Data Flow](#2-architecture--data-flow)
+3. [Active Datasets & Endpoints](#3-active-datasets--endpoints)
+4. [Pipeline Capabilities & Built-In Fail-Safes](#4-pipeline-capabilities--built-in-fail-safes)
+5. [Automation & Hosting](#5-automation--hosting)
+6. [Local Quick Start & Scripts](#6-local-quick-start--scripts)
+7. [Repository Structure](#7-repository-structure)
+8. [Configuration & License](#8-configuration--license)
 
 ---
 
-## 🗺️ Automated API Documentation
+## 1. Documentation Index
 
-Every time the pipeline runs, it automatically generates a live **API Map** at [`public/API_DIRECTORY.md`](public/API_DIRECTORY.md). 
-
-This file serves as dynamic documentation for your frontend developers. It explicitly lists:
-- Every active JSON endpoint URL.
-- The total record count for each endpoint.
-- Where the images for that endpoint are stored, and how their slugs are formatted.
-- The exact JSON object structure and keys available.
-
-Because it is committed to the `public/` directory, this documentation is always guaranteed to be 100% accurate to your live data.
+| Guide | Purpose | Audience |
+|---|---|---|
+| **[minimal_sop_ksum.md](minimal_sop_ksum.md)** | Step-by-step data entry, proofreading, approval, and Drive image rules with visual flowcharts | Non-tech data entry team, interns, proofreaders |
+| **[HOSTING.md](HOSTING.md)** | Fail-safe cloud (`Vercel + GitHub Actions`) and self-hosted (`Docker Compose + Nginx` / `PM2 + Cron`) setup & recovery runbooks | DevOps, SRE, SysOps engineers |
+| **[HANDOVER_NOTES.md](HANDOVER_NOTES.md)** | System inventory, Google Sheet IDs, completed production hardening, and lead transfer checklist | Engineering leads & project maintainers |
+| **[SHEETS_CONFIG_GUIDE.md](SHEETS_CONFIG_GUIDE.md)** | Complete reference for declarative YAML rules in `config/sheets.yaml` | Backend / config maintainers |
+| **[public/API_DIRECTORY.md](public/API_DIRECTORY.md)** | Auto-generated endpoint map, row counts, and image analytics from the latest sync | Frontend & API consumers |
+| **[public/LLM_REPORT.md](public/LLM_REPORT.md)** | Auto-generated zero-token AI chunk & `llms.txt` index summary | AI / LLM tooling integrations |
 
 ---
 
-## 🎨 Frontend Integration: Dynamic Filters
+## 2. Architecture & Data Flow
 
-If you utilize the `filterTaxonomy` configuration in `sheets.yaml`, the backend will dynamically generate a `filters.json` endpoint. **This completely eliminates the need for hardcoded filter lists in your frontend.**
+There is **no SQL or NoSQL database server**. Public Google Sheets act as the CMS; this engine fetches CSV exports, enforces validation/filtering rules from [config/sheets.yaml](config/sheets.yaml), optimizes Google Drive images to `.webp`, and writes static JSON files consumed over HTTPS.
 
-**The JSON Structure:**
-```json
-{
-  "standardized_district": {
-    "South Zone": ["Thiruvananthapuram", "Kollam"],
-    "Other Standardized_districts": ["Palakkad"]
-  },
-  "tag": {
-    "Life Sciences": ["genomics", "bioinformatics"],
-    "Other Tags": ["robotics"]
-  }
-}
+```mermaid
+flowchart LR
+    Sheets["Public Google Sheets\n(CSV Exports)"] --> Sync["scripts/sync.js\n(HTML Guard, Filtering, Auto-ID, Filters)"]
+    Drive["Google Drive / Image URLs"] --> Img["scripts/downloadImages.js\n(Sharp WebP q=80 + Clean Fallback)"]
+
+    Pub["public/\n*.json + /api/{sheet}/*.json + llms.txt"]
+    PubAssets["public/assets/{sheet}/*.webp"]
+    Sync --> Pub
+    Img --> PubAssets
+    Sync --> Data["data/\n*_hash.json, sync_history.json, backups/"]
+
+    Pub --> Vercel["Vercel Static CDN\n(rink-git-cron.vercel.app)"]
+    PubAssets --> Vercel
+    Pub --> Express["Express Server (server.js)\nDocker / PM2 (:3000 / 127.0.0.1:8300)"]
+    PubAssets --> Express
 ```
 
-**How the Frontend Should Consume This:**
-1. Fetch `https://[your-domain]/api/[sheet]/filters.json` into your state manager (e.g. Zustand).
-2. Use `Object.keys(data)` to automatically discover filter sections (e.g., `standardized_district`, `tag`).
-3. For each section, use `Object.entries(data[sectionKey])` to render the group headers ("South Zone") and their respective checkboxes ("Kollam").
+---
 
-**Zero-Maintenance Architecture:**
-- **Unknown Values:** If someone types a brand new district into Google Sheets, it automatically appears in the `"Other Standardized_districts"` array and instantly renders on the frontend.
-- **New Filter Categories:** Because the backend engine parses `Object.keys(filterTaxonomy)` dynamically, if you add a new filter category (like `funding_agency`) to `sheets.yaml`, the backend outputs a new root key. The frontend's dynamic `Object.keys()` loop instantly spawns a new sidebar section without *any* backend or frontend code changes!
+## 3. Active Datasets & Endpoints
+
+Configured declaratively in [config/sheets.yaml](config/sheets.yaml):
+
+| Dataset Key | JSON Endpoint | Filter Taxonomy Endpoint | Source Tabs / Merging | Active Guardrails |
+|---|---|---|---|---|
+| `instrument` | `/instrument.json` | `/api/instrument/filters.json` | `Main Data` + merged `Intake Form Responses` (`inst_form_200001+`), `Instituitiion list`, `Subsidized` | Excludes `tag`, `test`, `warnings`, `warnings_gemini` on `Main Data`; fallback auto-ID `inst_102000+`; `join` taxonomy on `correct_provider_key` |
+| `services` | `/services.json` | `/api/services/filters.json` | `main_services` (`hierarchical_rows: true`) | Excludes `added_time`, `ip_address`, `ksum_uid`; strict `includeRowsWhere: approved in [Approved, Yes]`; auto-ID `service_100001+` |
+| `rink_tech` | `/rink_tech.json` | — | `technologies`, `institutions` | Shared backend endpoint for the RINK Technology Transfer dataset |
+| `RINK_instrumentation_portal_form` | `/rink_instrumentation_portal_form.json` | — | `Sheet1` (`onlyIncludeMapped: true`) | Mapped intake form export; auto-ID `form_inst_200001+` |
+
+Every sync also updates the static root overview at `/index.html`, `/API_DIRECTORY.md`, and `/LLM_REPORT.md`.
 
 ---
 
-## 🧠 Dual AI Architecture (Zero-Cost LLM Integration)
+## 4. Pipeline Capabilities & Built-In Fail-Safes
 
-This repository is built not just for frontends, but specifically for AI Agents (ChatGPT, Claude, Cursor) to ingest data with **zero token waste**.
-
-1. **Web AI Static Chunks (ChatGPT/Claude Web)**
-   Instead of forcing an LLM to download a 2MB JSON file, the sync script dynamically generates:
-   - **`public/api/{sheet}/llms.txt`**: A hyper-condensed spatial/categorical search index.
-   - **`public/api/{sheet}/{id}.json`**: Thousands of tiny individual files. The LLM can read the index and fetch just the 1KB file it needs.
-
-2. **Local AI MCP Server (Cursor/Claude Desktop)**
-   For local development environments, we expose a native Model Context Protocol (MCP) server. To use it, simply configure your AI:
-   ```json
-   {
-     "mcpServers": {
-       "rink-data": {
-         "command": "node",
-         "args": ["scripts/mcp-server.js"]
-       }
-     }
-   }
-   ```
-   *This automatically registers tools like `search_master_directory` to let the AI natively query your live JSON.*
-
-Every sync automatically generates a fresh [`public/LLM_REPORT.md`](public/LLM_REPORT.md) detailing the AI endpoints available!
+* **Atomic JSON Swaps ([scripts/FailSafeStore.js](scripts/FailSafeStore.js)):** Writes to `*.json.tmp`, copies the prior live file to `*.json.bak`, and atomically renames over live JSON. [scripts/sync.js](scripts/sync.js) also retains the last 3 timestamped snapshots per dataset in `data/backups/`.
+* **Restricted-Sheet HTML Guard (`fetchSheetCsv` in [scripts/sync.js](scripts/sync.js)):** If a Google Sheet accidentally turns Private, Google responds with HTTP `200` and an HTML sign-in page. `fetchSheetCsv` detects `text/html` / `<!DOCTYPE html>` (`ERR_HTML_RESPONSE`), retries transient timeouts/network failures (`2` attempts, `25s` timeout), and aborts cleanly so existing live JSON stays untouched.
+* **Publishing Allowlists & Exclusions ([config/sheets.yaml](config/sheets.yaml)):** Supports `excludeColumns`, `excludeRowsWhere`, `includeRowsWhere`, `splitColumns`, `hierarchical_rows`, `columnMapping`, and conditional `autoGenerateId`.
+* **Incremental MD5 Caching:** Caches per-tab sheet + YAML configuration MD5 hashes under `data/*_hash.json` to skip unchanged tabs.
+* **WebP Image Pipeline ([scripts/downloadImages.js](scripts/downloadImages.js)):** Restricts processing to declared `imageColumns`, converts images via `sharp` (`webp`, quality `80`) into `public/assets/{sheet}/`, sanitizes dead/private (`404`/HTML) links back to `""` in JSON, and garbage-collects orphaned assets and `/api/{sheet}/{id}.json` chunks.
+* **AI & Local MCP Endpoints:** Generates condensed `/api/{sheet}/llms.txt` indexes and per-record `/api/{sheet}/{id}.json` chunks, plus a local stdio MCP server ([scripts/mcp-server.js](scripts/mcp-server.js)) exposing `search_<dataset>` tools.
+* **Hardened Express Server ([server.js](server.js)):** Serves `./public` with `helmet`, `compression`, `morgan`, `GET /health`, and a strict dynamic CORS whitelist (`localhost:3000`, `rink-inst.vercel.app`, `rink-ui.vercel.app`, `startupmission.in`, and `*.startupmission.in`).
 
 ---
 
-## 🏃‍♂️ How to Run Locally
+## 5. Automation & Hosting
 
-If you want to test the sync locally on your machine:
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. Update `config/sheets.yaml` with your real spreadsheet IDs.
-3. Run the synchronization and download process:
-   ```bash
-   npm run sync && npm run download-images
-   ```
+* **Cloud (Active Production — GitHub Actions + Vercel):** [.github/workflows/cron-sync.yml](.github/workflows/cron-sync.yml) runs on Node `24` daily at `00:00 UTC` (`05:30 AM IST`) and supports manual `workflow_dispatch` triggers. It runs `sync.js` and `downloadImages.js`, unstages `data/backups/` and `*.bak` files via `git restore`, rebases/pushes changes to `main`, and Vercel serves `public/` statically.
+* **Self-Hosted Docker ([docker-compose.yml](docker-compose.yml)):** Runs non-root `web` (`rink-sync-web`, `127.0.0.1:8300 -> 3000`) and `cron-worker` (`rink-sync-cron`, `crond` at `00:00` `Asia/Kolkata` configured in [config/crontab](config/crontab), logging to `/var/log/cron.log`) sharing persistent `rink-public-data` and `rink-internal-data` named volumes.
+  * **Important:** [.dockerignore](.dockerignore) excludes `public/` and `data/`, and `docker-compose.yml` requires `.env` (`touch .env`). On first Docker boot, run a manual initial sync inside `rink-sync-cron`. See [HOSTING.md](HOSTING.md) for step-by-step instructions.
 
 ---
 
-## 🤖 GitHub Actions / Automation
+## 6. Local Quick Start & Scripts
 
-This repository includes a GitHub Action (`.github/workflows/cron-sync.yml`) that runs every night automatically.
-- It executes the scripts.
-- It automatically tracks and commits any changes to `public/` and `data/`.
-- **No secrets needed!** Because all IDs are in `config/sheets.yaml`, the GitHub action just runs automatically without requiring any environment setup.
+**Requirements:** Node.js `>= 18` (`node:18-alpine` in Docker, `24` in GitHub Actions). No API keys or `.env` secrets are required to run sync locally.
+
+```bash
+# Install dependencies
+npm install
+
+# 1. Sync configured Google Sheets to public/*.json & AI chunks
+npm run sync
+
+# 2. Download, convert to WebP, and sanitize image links
+npm run download-images
+
+# 3. Start local Express static & health server (default port 3000)
+npm start
+```
+
+| NPM Script | Underlying Command | Purpose |
+|---|---|---|
+| `npm run sync` | `node scripts/sync.js` | Fetch CSVs, validate/transform data, update filters, AI chunks, backups & reports |
+| `npm run download-images` | `node scripts/downloadImages.js` | Optimize `imageColumns` assets to `.webp` and clear dead URLs cleanly |
+| `npm start` | `node server.js` | Serve `./public` on `PORT \|\| 3000` with CORS, Helmet, Compression, and `/health` |
+
+---
+
+## 7. Repository Structure
+
+```text
+rink-git-cron/
+├── .github/workflows/cron-sync.yml   # Nightly 00:00 UTC + manual workflow_dispatch sync
+├── config/
+│   ├── sheets.yaml                   # Declarative sheet IDs, filters, exclusions & auto-ID rules
+│   └── crontab                       # Midnight IST cron schedule for Docker worker
+├── data/
+│   ├── *_hash.json                   # Incremental sync hashes per tab
+│   ├── *_sync_history.json           # Recent run logs (gitignored local log outputs)
+│   └── backups/                      # Rolling last 3 timestamped JSON snapshots per sheet
+├── public/                           # Live static API endpoints, AI chunks & optimized assets
+│   ├── assets/{sheet}/*.webp         # Optimized WebP images
+│   ├── api/{sheet}/{id}.json         # Zero-token individual record chunks & filters.json
+│   ├── *.json / *.json.bak           # Live JSON endpoints + single-step rollback backups
+│   ├── API_DIRECTORY.md              # Auto-generated endpoint analytics report
+│   ├── LLM_REPORT.md                 # Auto-generated LLM endpoint overview
+│   └── index.html                    # Static CDN directory landing page
+├── scripts/
+│   ├── sync.js                       # Core ETL, HTML guard, filter builder & reporter
+│   ├── downloadImages.js             # Sharp WebP converter, manifest cache & sanitizer
+│   ├── FailSafeStore.js              # Atomic tmp -> bak -> rename file writer
+│   └── mcp-server.js                 # Local stdio Model Context Protocol server
+├── server.js                         # Production Express static & CORS server
+├── Dockerfile / Dockerfile.cron      # Non-root Alpine containers (Node 18 + dcron/tzdata)
+├── docker-compose.yml                # Self-hosted web + cron-worker volume orchestration
+├── HOSTING.md                        # Cloud & self-hosted SRE operations runbook
+├── HANDOVER_NOTES.md                 # Handover checklist & system inventory
+├── minimal_sop_ksum.md               # Non-technical data team & proofreading SOP
+└── SHEETS_CONFIG_GUIDE.md            # sheets.yaml schema documentation
+```
+
+---
+
+## 8. Configuration & License
+
+All environment behavior outside [config/sheets.yaml](config/sheets.yaml) is optional:
+
+* `PORT` (`server.js`): HTTP listen port (defaults to `3000`).
+
+Licensed under the [MIT License](LICENSE) (`Copyright (c) 2026 Govind S R`). Developed for **Research Innovation Network Kerala (RINK)**, **Kerala Startup Mission (KSUM)**.
