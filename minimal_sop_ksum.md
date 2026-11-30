@@ -18,8 +18,8 @@ Keep these links bookmarked—you never need to touch code:
 | **Instruments Intake Sheet (`Sheet1`)** | https://docs.google.com/spreadsheets/d/1yECxIL-BGmUiIIfLFeZWVT1Ot_qxaeE4clITiIugHE8/edit#gid=0 | Review/add new form-submitted instruments |
 | **Services Sheet (`main_services`)** | https://docs.google.com/spreadsheets/d/1E9Pk8ZvWxlVju4H-rJ9KtbrbWKwuSZnreDhuezXbnoE/edit#gid=0 | Add, approve (`Approved`), or edit startup services |
 | **Subsidized Rates Drive Folder** | https://drive.google.com/drive/folders/1YwKnovndm_3RioRpqURcs7lVgAEh9VOK | Upload or check subsidized fee-rate PDFs |
-| **Public Intake Forms (Ask Lead to Paste)** | `[PASTE INSTRUMENT FORM LINK HERE]` / `[PASTE SERVICES FORM LINK HERE]` | Share with labs & startups for self-submission |
-| **Raw Image Upload Drive Folder (Ask Lead)** | `[PASTE UPLOAD DRIVE FOLDER LINK HERE]` | Verify "Anyone with the link" permissions |
+| **Public Intake Forms (Labs / Startups)** | *Managed by KSUM Program Coordinator* | Request current form links if sending to external labs or startups |
+| **Uploaded Images / Logos (Drive)** | Individual Drive links live inside sheet columns | Open link in the cell and confirm sharing is **Anyone with the link → Viewer** |
 | **Publish / Force Sync Button** | https://github.com/theinfinox/rink-git-cron/actions/workflows/cron-sync.yml | Click **Run workflow** for immediate sync |
 | **Backend Live Status / JSON Index** | https://rink-git-cron.vercel.app/ | View synced row counts & endpoints |
 

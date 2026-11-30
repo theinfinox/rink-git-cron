@@ -88,7 +88,7 @@ flowchart LR
    - `NEXT_PUBLIC_CDN_BASE_URL` → `https://rink-git-cron.vercel.app` (or new KSUM cron deployment URL)
    - `REVALIDATE_SECRET` → set a custom secret (used by `GET /api/revalidate?secret=<token>`)
    - Update `frontendBaseUrl` in `rink-git-cron/config/sheets.yaml` to `https://instruments.startupmission.in` when ready for production canonical LLM links.
-3. **SOP Missing External URLs:** Ask the Google/Zoho form & Drive owner to paste these 3 links into the top table of `minimal_sop_ksum.md`:
+3. **Non-Repo External Portal Links:** Confirm and distribute with the KSUM operations team (stored outside Git):
    - Public Instruments Intake Form submission URL (`1yECxIL...` source)
    - Public Startup Services Listing Form URL (`1E9Pk8Zv...` source)
    - Raw uploaded media parent Google Drive folder(s)
