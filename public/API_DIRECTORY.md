@@ -1,5 +1,5 @@
 # 📡 RINK Data API Directory
-*Auto-generated on: Tue, 01 Dec 2026 15:02:33 GMT*
+*Auto-generated on: Wed, 02 Dec 2026 20:46:07 GMT*
 
 This document serves as a live map and analytics overview of your JSON data endpoints.
 
@@ -25,7 +25,6 @@ To allow local AI agents to natively query and search this database, add this to
 ## 📊 Global Analytics
 - **Total Data Endpoints:** 4
 - **Total Active Records:** 1453
-- **Total Discarded Records:** ⚠️ 27 (Failed validation)
 
 ---
 
@@ -33,7 +32,6 @@ To allow local AI agents to natively query and search this database, add this to
 - **Endpoint URL:** `/instrument.json`
 - **Dynamic Filters Taxonomy:** `/api/instrument/filters.json`
 - **Total Records:** 941
-- **Discarded Records:** ⚠️ 2 rows failed validation rules and were dropped.
 - **Images Directory:** `/assets/instrument/`
 - **Image Naming Structure:** `<row_id>_<column_name>.webp` *(Fallback: random hash if row lacks an `id` column)*
 - **Tabs Synced:**
@@ -65,7 +63,6 @@ To allow local AI agents to natively query and search this database, add this to
 - **Endpoint URL:** `/services.json`
 - **Dynamic Filters Taxonomy:** `/api/services/filters.json`
 - **Total Records:** 23
-- **Discarded Records:** ⚠️ 25 rows failed validation rules and were dropped.
 - **Images Directory:** `/assets/services/`
 - **Image Naming Structure:** `<row_id>_<column_name>.webp` *(Fallback: random hash if row lacks an `id` column)*
 - **Tabs Synced:**
@@ -92,6 +89,5 @@ To allow local AI agents to natively query and search this database, add this to
 - **Total Active Images:** 379
 - **Newly Downloaded:** 0
 - **Served from Cache:** 379
-- **Broken Links/Errors:** ⚠️ 7 (Check Action Logs)
 
 ---
