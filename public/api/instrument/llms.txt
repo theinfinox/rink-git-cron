@@ -977,7 +977,7 @@ Sample Types: Analyzes liquid solutions, digested plant and soil extracts, biolo
 [27ad4b6432] Unknown Item | Institute: ICAR - Central Institute of Fisheries Technology (CIFT) | URL: https://rink-inst.vercel.app/instrument/27ad4b6432
 [f0f2229c9a] Unknown Item | Institute: Indian Institute of Technology Palakkad (IIT Palakkad) | URL: https://rink-inst.vercel.app/instrument/f0f2229c9a
 [6bbe2603a3] Unknown Item | Institute: ICAR-Indian Institute of Spices Research (IISR) | URL: https://rink-inst.vercel.app/instrument/6bbe2603a3
-[7580500a95] Unknown Item | Institute: Jawaharlal Nehru Tropical Botanic Garden & Research Institute (JNTBGRI) | URL: https://rink-inst.vercel.app/instrument/7580500a95
+[bc5fe0fdb7] Unknown Item | Institute: Jawaharlal Nehru Tropical Botanic Garden & Research Institute (JNTBGRI) | URL: https://rink-inst.vercel.app/instrument/bc5fe0fdb7
 [1e71b56816] Unknown Item | Institute: Institute of Advanced VIrology (IAV) | URL: https://rink-inst.vercel.app/instrument/1e71b56816
 [4fdd733f2d] Unknown Item | Institute: Kerala Forest Research Institute (KSCSTE - KFRI) | URL: https://rink-inst.vercel.app/instrument/4fdd733f2d
 [d88cadc205] Unknown Item | Institute: Central Coir Research Institute (CCRI) | URL: https://rink-inst.vercel.app/instrument/d88cadc205
@@ -995,4 +995,4 @@ Sample Types: Analyzes liquid solutions, digested plant and soil extracts, biolo
 [a716a84d1f] Unknown Item | Institute: Dr. Moopen's iNEST | URL: https://rink-inst.vercel.app/instrument/a716a84d1f
 [f619dd63b9] Unknown Item | Institute: CEPCI Laboratory & Research Institute | URL: https://rink-inst.vercel.app/instrument/f619dd63b9
 [01f094ca2a] Unknown Item | Institute: NATPAC | URL: https://rink-inst.vercel.app/instrument/01f094ca2a
-[cea2e5f7d9] Unknown Item | Institute: Malabar Botanical Garden & Institute for Plant Sciences (MBGIPS) | URL: https://rink-inst.vercel.app/instrument/cea2e5f7d9
+[ff41cf5b7c] Unknown Item | Institute: Malabar Botanical Garden & Institute for Plant Sciences (MBGIPS) | URL: https://rink-inst.vercel.app/instrument/ff41cf5b7c
