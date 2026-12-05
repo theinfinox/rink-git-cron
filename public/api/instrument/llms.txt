@@ -971,7 +971,7 @@ Sample Types: Analyzes liquid solutions, digested plant and soil extracts, biolo
 [inst_form_200022] Clevenger Apparatus | Institute: DOCTOR JOHNS BIOTECH CENTRE FOR RESEARCH AND DEVELOPMENT | Location: Kollam | Tags: The Clevenger Apparatus is a specialized laboratory glassware assembly designed for the extraction and quantitative determination of volatile (essential) oils from plant materials via hydro-distillation or steam distillation. | URL: https://rink-inst.vercel.app/instrument/inst_form_200022
 [inst_form_200023] Nephelometer | Institute: DOCTOR JOHNS BIOTECH CENTRE FOR RESEARCH AND DEVELOPMENT | Location: Kollam | Tags: To measure the turbidity of solutions | URL: https://rink-inst.vercel.app/instrument/inst_form_200023
 [inst_form_200024] LoggFi | Institute: Bagmo private limited | Location: Ernakulam | Tags: Realtime temperature monitoring and logging and Alerting | URL: https://rink-inst.vercel.app/instrument/inst_form_200024
-[9285dcd7b8] Unknown Item | Institute: Cochin University of Science and Technology (CUSAT) | URL: https://rink-inst.vercel.app/instrument/9285dcd7b8
+[3b0fc030e4] Unknown Item | Institute: Cochin University of Science and Technology (CUSAT) | URL: https://rink-inst.vercel.app/instrument/3b0fc030e4
 [b877a7c86b] Unknown Item | Institute: Kerala University (KU) | URL: https://rink-inst.vercel.app/instrument/b877a7c86b
 [8cb90b950b] Unknown Item | Institute: Mahatma Gandhi University (MG) | URL: https://rink-inst.vercel.app/instrument/8cb90b950b
 [27ad4b6432] Unknown Item | Institute: ICAR - Central Institute of Fisheries Technology (CIFT) | URL: https://rink-inst.vercel.app/instrument/27ad4b6432
@@ -979,7 +979,7 @@ Sample Types: Analyzes liquid solutions, digested plant and soil extracts, biolo
 [6bbe2603a3] Unknown Item | Institute: ICAR-Indian Institute of Spices Research (IISR) | URL: https://rink-inst.vercel.app/instrument/6bbe2603a3
 [bc5fe0fdb7] Unknown Item | Institute: Jawaharlal Nehru Tropical Botanic Garden & Research Institute (JNTBGRI) | URL: https://rink-inst.vercel.app/instrument/bc5fe0fdb7
 [1e71b56816] Unknown Item | Institute: Institute of Advanced VIrology (IAV) | URL: https://rink-inst.vercel.app/instrument/1e71b56816
-[4fdd733f2d] Unknown Item | Institute: Kerala Forest Research Institute (KSCSTE - KFRI) | URL: https://rink-inst.vercel.app/instrument/4fdd733f2d
+[6a22c46ca4] Unknown Item | Institute: Kerala Forest Research Institute (KSCSTE - KFRI) | URL: https://rink-inst.vercel.app/instrument/6a22c46ca4
 [d88cadc205] Unknown Item | Institute: Central Coir Research Institute (CCRI) | URL: https://rink-inst.vercel.app/instrument/d88cadc205
 [3dc26d635a] Unknown Item | Institute: National Institute of Technology Calicut (NITC) | URL: https://rink-inst.vercel.app/instrument/3dc26d635a
 [3db28bf811] Unknown Item | Institute: Centre for Water Resources Development and Management (CWRDM) | URL: https://rink-inst.vercel.app/instrument/3db28bf811
@@ -988,7 +988,7 @@ Sample Types: Analyzes liquid solutions, digested plant and soil extracts, biolo
 [aa8100f128] Unknown Item | Institute: ICAR - Central Marine Fisheries Research Institute | URL: https://rink-inst.vercel.app/instrument/aa8100f128
 [786334b980] Unknown Item | Institute: Rajiv Gandhi Centre for Biotechnology | URL: https://rink-inst.vercel.app/instrument/786334b980
 [500d4e0e88] Unknown Item | Institute: Sree Chitra Tirunal Institute for Medical Sciences & Technology | URL: https://rink-inst.vercel.app/instrument/500d4e0e88
-[547e2d7e58] Unknown Item | Institute: University of Calicut | URL: https://rink-inst.vercel.app/instrument/547e2d7e58
+[3cb4f4222c] Unknown Item | Institute: University of Calicut | URL: https://rink-inst.vercel.app/instrument/3cb4f4222c
 [7a2749488a] Unknown Item | Institute: Kerala Veterinary and Animal Sciences University (KVASU CVAS) | URL: https://rink-inst.vercel.app/instrument/7a2749488a
 [9772444bc2] Unknown Item | Institute: Indian Institute of Science Education and Research Thiruvananthapuram (IISER TVM) | URL: https://rink-inst.vercel.app/instrument/9772444bc2
 [2110fc95c1] Unknown Item | Institute: National Centre for Earth Science Studies | URL: https://rink-inst.vercel.app/instrument/2110fc95c1
