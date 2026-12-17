@@ -1,5 +1,5 @@
 # 📡 RINK Data API Directory
-*Auto-generated on: Wed, 16 Dec 2026 11:23:32 GMT*
+*Auto-generated on: Thu, 17 Dec 2026 05:08:47 GMT*
 
 This document serves as a live map and analytics overview of your JSON data endpoints.
 
