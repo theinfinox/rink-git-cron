@@ -1,5 +1,5 @@
 # 🧠 RINK LLM Integration Report
-*Auto-generated on: Tue, 22 Dec 2026 05:58:54 GMT*
+*Auto-generated on: Wed, 23 Dec 2026 05:20:51 GMT*
 
 This document outlines how AI models (ChatGPT, Claude, Cursor) can consume the RINK dataset at zero token-waste.
 
